@@ -29,6 +29,7 @@ function link_config() {
 		claude )
 			mkdir -p $HOME/.claude
 			ln -snf $PWD/claude/CLAUDE.md $HOME/.claude/CLAUDE.md
+			ln -snf $PWD/claude/statusline.sh $HOME/.claude/statusline.sh
 			;;
 		git )
 			ln -snf $PWD/git/global_gitignore $HOME/.gitignore_global
