@@ -30,6 +30,17 @@ function link_config() {
 			mkdir -p $HOME/.claude
 			ln -snf $PWD/claude/CLAUDE.md $HOME/.claude/CLAUDE.md
 			ln -snf $PWD/claude/statusline.sh $HOME/.claude/statusline.sh
+			# Link each skill individually, because ~/.claude/skills also holds skills not managed here.
+			mkdir -p $HOME/.claude/skills
+			for skilldir in "$PWD"/claude/skills/*(N/); do
+				skill="${skilldir##*/}"
+				target="$HOME/.claude/skills/$skill"
+				if [[ -d "$target" && ! -L "$target" ]]; then
+					echo "Skipping skill $skill: $target is a real directory. Remove it and re-run to link the skill."
+					continue
+				fi
+				ln -snf "$skilldir" "$target"
+			done
 			;;
 		git )
 			ln -snf $PWD/git/global_gitignore $HOME/.gitignore_global
