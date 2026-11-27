@@ -81,6 +81,11 @@ Cut the diff into commits along these rules:
 - **Each commit compiles where the split allows it.** A change that breaks callers goes into the same
   commit as the caller updates. A new type or API comes before its first caller. The removal of old
   code comes after the migration of its last caller.
+- **The core change comes early.** Order the commits so that the reviewer reaches the commits with
+  the core logic as early as the rule above allows. A mechanical commit that the core change does not
+  need comes after it. For example, edit a file under its old name in the core commit and rename it
+  in a later commit. A mechanical commit that the core change builds on stays before it, for example
+  a signature change that the new code calls.
 - **Tests go with the change they verify.** A test that covers a separate concern gets its own commit.
 - **Documentation comes last**, because it describes the final state.
 - **Size.** Aim for a commit that a reviewer reads in one sitting, as a guide about 10 files and 300
