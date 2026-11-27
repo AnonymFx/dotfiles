@@ -27,13 +27,17 @@ authors of `git log <base>..<source>`. Ask the user when the authors are mixed.
 
 ## Invariants
 
-- **The last review commit has the same tree as the source tip.** Check it with
-  `git diff --quiet <source> <review head>`. Without this check, a change can silently drop out of
-  the series, and the reviewer approves something other than the branch.
+- **The review head has the same tree as the source tip, except for the report file.** In review
+  mode, the last review commit adds the report file `REVIEW.md` (step 5). In author mode, there is
+  no report file. Check it with `git diff --name-status <source> <review head>`. In review mode, it
+  must list `REVIEW.md` with status `A` and nothing else. In author mode, it must print nothing.
+  Without this check, a change can silently drop out of the series, and the reviewer approves
+  something other than the branch.
 - **The source branch and its worktree stay unchanged.** Do all work in the new worktree. Do not use
   `git stash`, because all worktrees share the stash stack.
 - **No push.**
-- **Reformat nothing.** The trees must match the source, and the source is already formatted.
+- **Reformat nothing.** The trees must match the source apart from the report file, and the source
+  is already formatted.
 
 ## Procedure
 
@@ -100,7 +104,7 @@ line on why it stands alone. The plan keeps a long series consistent across many
   and adjusting the plan costs much less than regrouping 30 commits.
 
 The user may state a granularity in the request, for example "at most 10 commits". It overrides the
-size guide.
+size guide. The report commit of review mode does not count toward it.
 
 ### 3. Create the branches and the worktree
 
@@ -113,6 +117,9 @@ Put the worktree into the directory that holds the other worktrees of the reposi
 `git worktree list`. Without other worktrees, use the parent directory of the main checkout. Name the
 directory after the review head branch, with `/` replaced by `_`. If a branch or the directory exists
 already, ask the user before choosing another name or deleting anything.
+
+In review mode, check that the source has no report file: `git cat-file -e <source>:REVIEW.md` must
+fail. If the file exists, ask the user for another name and use it in place of `REVIEW.md` below.
 
 ### 4. Build the commits
 
@@ -153,18 +160,33 @@ reviewer:
 
 ### 5. Verify the series and report
 
+Verify the series before adding the report commit, so that a leftover can still go into the commit
+it belongs to:
+
 1. `git diff --quiet <source> HEAD` must succeed. If it fails, `git diff --stat <source> HEAD` lists
    what is missing. Assign each leftover to the commit it belongs to. Do not add a catch-all commit.
 2. `git log --merges <source>_review_base..HEAD` must print nothing.
 
-Report to the user:
+The report contains:
 
 - the base commit and why it is the base
 - the worktree path and the two branch names
-- an overview of the whole change in a few sentences, then the commits in order with their
-  `--shortstat`, marking the mechanical commits a reviewer can skim and the commits with the core
-  logic
-- the result of the tree comparison, and the commits that are known not to compile or were not checked
+- an overview of the whole change in a few sentences, then the commits in order, each with its
+  short hash, its subject and its `--shortstat`, marking the mechanical commits a reviewer can skim
+  and the commits with the core logic
+- the result of the tree comparison, and the commits that are known not to compile or were not checked.
+  In review mode, the tree comparison result is that the review head matches the source tip apart
+  from `REVIEW.md`.
 - in author mode: that the overview can serve as the description of the merge request
 - how to remove the review branches afterwards: `git worktree remove <worktree dir>` and
   `git branch -D <source>_review_base <source>_review_head`
+
+In author mode, give the report to the user.
+
+In review mode, add the report as the last commit of the review head:
+
+1. Write the report in Markdown to `REVIEW.md` at the root of the worktree, `git add` it and commit.
+   The commit message follows the convention of step 4.
+2. Check the invariant: `git diff --name-status <source> HEAD` must list `REVIEW.md` with status `A`
+   and nothing else.
+3. Give the report to the user and say that it is also the last commit of the review head.
